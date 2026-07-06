@@ -4,7 +4,7 @@ library(xgboost)
 library(zoo)
 library(ggplot2)
 
-# ── Data loading ───────────────────────────────────────────────────────────────
+# ── Load Data───────────────────────────────────────────────────────────────
 
 dengue <- read.csv(paste0(dir, "Monthly_Dengue_Brazil_States.csv")) %>%
   dplyr::select(!X)
