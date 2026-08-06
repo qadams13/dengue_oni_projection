@@ -192,9 +192,92 @@ if (any(diff(oni$date) > 31)) {
 write_csv(oni, "oni_observed_forecast.csv")
 
 # -----------------------------------------------------------------------------
+# Population
+# -----------------------------------------------------------------------------
+library(terra)
+# list of tiff files
+files <- list.files(path = "data/", pattern = "\\.tif$", full.names = TRUE)
+
+#load thailand shapefile
+thailand <- st_read("data/thailand_shp/tha_admbnda_adm1_rtsd_20190221.shp")
+region_id_column <- thailand$ADM1_EN
+
+# Process each file: Crop first, then extend to align
+cropped_list <- lapply(files, function(file_path) {
+  r <- rast(file_path)
+  
+  # Crop to the country's geographic bounds immediately
+  r_cropped <- crop(r, thailand)
+  
+  return(r_cropped)
+})
+
+# Use the first cropped raster as a template to align the rest
+template <- cropped_list[[2]]
+
+aligned_list <- lapply(cropped_list, function(r_cropped) {
+  return(extend(r_cropped, template))
+})
+
+# stack the rasters
+s <- rast(aligned_list)
+
+#assign timesteps
+full_dates <- seq(as.Date("2015-01-01"), by = "year", length.out = nlyr(s))
+time(s)    <- full_dates
+names(s)   <- format(full_dates, "%Y")
+
+#extract
+pop_extracted <- extract(s, thailand, fun = "sum", na.rm = TRUE)
+
+# Add the region names back to the extracted data
+final_data <- data.frame(
+  region = region_id_column,
+  pop_extracted[, -1]
+)
+
+long_data <- final_data %>%
+  pivot_longer(
+    cols = -region,           # Pivot all columns except the region column
+    names_to = "year",        # Name of the new time column
+    values_to = "population"  # Name of the new data column
+  ) %>%
+  mutate(
+    # Remove the 'X' prefix if present, then convert to a clean integer year
+    year = as.integer(gsub("^X", "", year)) 
+  )
+
+# Expand the grid to include the missing years (2010-2014) for each region
+extended_data <- long_data %>%
+  complete(region, year = 2010:2027)
+
+# 2. Back-extrapolate the missing values using linear regression per region
+final_interpolated_data <- extended_data %>%
+  group_by(region) %>%
+  mutate(
+    # Fit a line through known data and predict for all years (2010-2027)
+    population = predict(lm(population ~ year, na.action = na.exclude), newdata = data.frame(year = year))
+  ) %>%
+  ungroup()
+
+final_interpolated_data <- final_interpolated_data %>%
+  mutate(region = toupper(region)) %>%
+  rename(province = region)
+
+write.csv(final_interpolated_data, "thailand_population_10-27.csv")
+
+
+# -----------------------------------------------------------------------------
+# Merge population and dengue
+# -----------------------------------------------------------------------------
+dengue <- dengue %>%
+  subset(year > 2009)
+
+dengue <- left_join(dengue, final_interpolated_data)
+
+# -----------------------------------------------------------------------------
 # ONI cross-basis and observed model data
 # -----------------------------------------------------------------------------
-
 oni_series <- oni %>%
   filter(date >= floor_date(min(dengue$date), "month") %m-% months(max_lag)) %>%
   arrange(date) %>%
@@ -207,7 +290,7 @@ if (nrow(oni_series) <= max_lag || any(diff(oni_series$date) > 31)) {
 cb_oni <- crossbasis(
   oni_series$oni,
   lag = c(0, max_lag),
-  argvar = list(fun = "ns", df = 3),
+  argvar = list(fun = "lin"), #linear exposure response relationship
   arglag = list(fun = "ns", df = 3)
 )
 
@@ -232,7 +315,7 @@ model_data <- model_data %>%
   left_join(calendar_observed, by = "date") %>%
   mutate(
     province_id = match(province, province_levels),
-    exposure = 1
+    exposure = (population/10^5)
   )
 
 # WE NEED TO ADD THE POP OFFSET!!!!
