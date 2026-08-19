@@ -318,7 +318,6 @@ model_data <- model_data %>%
     exposure = (population/10^5)
   )
 
-# WE NEED TO ADD THE POP OFFSET!!!!
 
 oni_terms <- paste(colnames(cb_matrix), collapse = " + ")
 model_formula <- as.formula(paste(
@@ -377,212 +376,85 @@ rr_upper <- apply(rr_array, c(1, 2), quantile, probs = 0.975)
 saveRDS(fit, "thailand_dengue_oni_fit_inla.rds")
 
 # -----------------------------------------------------------------------------
-# Forecast 
+# ONI-CONDITIONED PROJECTION FOR 2026-2027
 # -----------------------------------------------------------------------------
 
-last_observed_date <- max(model_data$date)
-forecast_dates <- oni_series %>%
-  filter(date > last_observed_date) %>%
-  pull(date)
+projection_start <- as.Date("2026-01-01")
+projection_end   <- as.Date("2027-12-01")
 
-# if (length(forecast_dates) == 0L) {
-#   stop("No ONI months occur after the final observed dengue month.")
-# }
+# Need 12 months of ONI before the first projection month
+projection_oni <- oni %>%
+  filter(
+    date >= projection_start %m-% months(max_lag),
+    date <= projection_end
+  ) %>%
+  arrange(date)
 
-full_calendar <- tibble(date = seq(min(model_data$date), max(forecast_dates), by = "month")) %>%
-  mutate(time_id = row_number(), season_id = month(date))
+stopifnot(
+  all(seq(
+    projection_start %m-% months(max_lag),
+    projection_end,
+    by = "month"
+  ) %in% projection_oni$date)
+)
 
-future_grid <- crossing(
-  province = province_levels,
-  date = forecast_dates
-) %>%
-  left_join(oni_series %>% select(date, row_id), by = "date") %>%
-  arrange(province, date)
+#same ONI basis used for the historical model: 
+cb_projection <- crossbasis(
+  projection_oni$oni,
+  lag = c(0, max_lag),
+  argvar = list(fun = "lin"),
+  arglag = list(fun = "ns", df = 3)
+)
 
-future_cb <- cb_oni[future_grid$row_id, , drop = FALSE]
-colnames(future_cb) <- colnames(cb_matrix)
+projection_oni <- projection_oni %>%
+  mutate(cb_row = row_number())
 
-future_grid <- future_grid %>%
-  bind_cols(as_tibble(future_cb)) %>%
-  left_join(full_calendar, by = "date") %>%
+target_oni <- projection_oni %>%
+  filter(date >= projection_start) %>%
   mutate(
     year = year(date),
-    month_num = month(date),
-    province_id = match(province, province_levels),
-    cases = NA_integer_,
-    exposure = 1,
-    is_forecast = TRUE
+    month_num = month(date)
   )
 
-observed_for_forecast <- model_data %>%
-  select(-time_id, -season_id) %>%
-  left_join(full_calendar, by = "date") %>%
-  mutate(is_forecast = FALSE)
+target_cb <- cb_projection[
+  target_oni$cb_row,
+  ,
+  drop = FALSE
+]
 
-full_data <- bind_rows(observed_for_forecast, future_grid) %>%
-  arrange(province, date)
+colnames(target_cb) <- colnames(cb_matrix)
 
-fit_forecast <- inla(
-  model_formula,
-  family = "nbinomial",
-  data = full_data,
-  control.predictor = list(compute = TRUE, link = 1),
-  control.compute = list(config = TRUE)
+#calculate ONI effect
+posterior_samples <- inla.posterior.sample(
+  n_posterior_draws,
+  fit
 )
 
-# -----------------------------------------------------------------------------
-# Posterior predictive forecast draws
-# -----------------------------------------------------------------------------
-
-forecast_samples <- inla.posterior.sample(n_posterior_draws, fit_forecast)
-forecast_rows <- which(full_data$is_forecast)
-eta_draws <- extract_predictor_draws(forecast_samples, forecast_rows)
-mu_draws <- exp(eta_draws)
-
-hyper_names <- names(forecast_samples[[1]]$hyperpar)
-nb_size_name <- grep("size.*nbinomial|nbinomial.*size", hyper_names, value = TRUE, ignore.case = TRUE)
-
-# if (length(nb_size_name) != 1L) {
-#   stop("Could not uniquely identify the negative-binomial size parameter. Found: ",
-#        paste(hyper_names, collapse = ", "))
-# }
-
-nb_size_draws <- vapply(
-  forecast_samples,
-  function(sample) unname(sample$hyperpar[[nb_size_name]]),
-  FUN.VALUE = numeric(1)
+oni_coef_draws <- extract_latent_draws(
+  posterior_samples,
+  colnames(cb_matrix)
 )
 
-case_draws <- matrix(
-  rnbinom(
-    length(mu_draws),
-    mu = as.vector(mu_draws),
-    size = rep(nb_size_draws, each = nrow(mu_draws))
-  ),
-  nrow = nrow(mu_draws),
-  ncol = ncol(mu_draws)
-)
+# target_cb:
+# target month x ONI basis coefficient
+#
+# oni_coef_draws:
+# ONI basis coefficient x posterior draw
 
-# -----------------------------------------------------------------------------
-# Forecast categories relative to province-month climatology
-# -----------------------------------------------------------------------------
-climatology <- model_data_fit %>%
-  group_by(province, month_num) %>%
-  summarise(
-    lower_threshold = quantile(cases, 1 / 3, na.rm = TRUE),
-    upper_threshold = quantile(cases, 2 / 3, na.rm = TRUE),
-    .groups = "drop"
-  )
+log_rr_draws <- target_cb %*% oni_coef_draws
 
-future_grid_labeled <- future_grid %>%
-  mutate(row_num = row_number()) %>%
-  left_join(
-    climatology,
-    by = c("province", "month_num")
-  )
+rr_draws <- exp(log_rr_draws)
 
-category_probs <- future_grid_labeled %>%
-  rowwise() %>%
+
+#summarize projected ONI signal
+oni_projection <- target_oni %>%
+  select(date, year, month_num) %>%
   mutate(
-    p_below = mean(
-      case_draws[row_num, ] < lower_threshold,
-      na.rm = TRUE
-    ),
-    p_above = mean(
-      case_draws[row_num, ] > upper_threshold,
-      na.rm = TRUE
-    ),
-    p_near = mean(
-      case_draws[row_num, ] >= lower_threshold &
-        case_draws[row_num, ] <= upper_threshold,
-      na.rm = TRUE
-    )
-  ) %>%
-  ungroup() %>%
-  mutate(
-    modal_category = case_when(
-      p_above == pmax(p_below, p_near, p_above) ~ "above",
-      p_below == pmax(p_below, p_near, p_above) ~ "below",
-      TRUE ~ "near"
-    ),
-    modal_prob = pmax(p_below, p_near, p_above)
+    oni = projection_oni$oni[
+      match(date, projection_oni$date)
+    ],
+    rr_mean = rowMeans(rr_draws),
+    rr_median = apply(rr_draws, 1, median),
+    rr_lower = apply(rr_draws, 1, quantile, 0.025),
+    rr_upper = apply(rr_draws, 1, quantile, 0.975)
   )
-
-write_csv(category_probs, "thailand_forecast_category_probs.csv")
-
-category_probs %>%
-  summarise(
-    min_prob = min(modal_prob, na.rm = TRUE),
-    median_prob = median(modal_prob, na.rm = TRUE),
-    max_prob = max(modal_prob, na.rm = TRUE),
-    n_unique = n_distinct(modal_prob)
-  )
-
-category_probs %>%
-  select(province, date, p_below, p_near, p_above, modal_category, modal_prob) %>%
-  arrange(date, province) %>%
-  print(n = 50)
-# -----------------------------------------------------------------------------
-# Forecast heatmap
-# -----------------------------------------------------------------------------
-# forecast_summary <- future_grid_labeled %>%
-#   mutate(
-#     pred_mean = rowMeans(case_draws),
-#     pred_median = apply(case_draws, 1, median),
-#     pred_lower = apply(case_draws, 1, quantile, probs = 0.025),
-#     pred_upper = apply(case_draws, 1, quantile, probs = 0.975)
-#   ) %>%
-#   select(
-#     province, date,
-#     clim_mean, clim_sd,
-#     pred_mean, pred_median, pred_lower, pred_upper
-#   )
-
-forecast_summary %>%
-  arrange(date, province) %>%
-  print(n = 50)
-horizon_dates <- sort(unique(category_probs$date))[seq_len(min(9L, n_distinct(category_probs$date)))]
-# horizon_dates <- category_probs %>%
-#   filter(
-#     date >= as.Date("2026-07-01"),
-#     date <= as.Date("2027-12-31")
-#   ) %>%
-#   distinct(date) %>%
-#   arrange(date) %>%
-#   slice_head(n = 9) %>%
-#   pull(date)
-
-
-heatmap_data <- category_probs %>%
-  filter(date %in% horizon_dates) %>%
-  mutate(
-    month_label = factor(format(date, "%b %Y"), levels = format(horizon_dates, "%b %Y")),
-    label_text = scales::percent(modal_prob, accuracy = 1),
-    text_color = if_else(modal_category == "near", "grey30", "white")
-  )
-
-p_heatmap <- ggplot(
-  heatmap_data,
-  aes(month_label, fct_rev(province), fill = modal_category)
-) +
-  geom_tile(color = "white", linewidth = 0.5) +
-  geom_text(aes(label = label_text, color = text_color), size = 3, show.legend = FALSE) +
-  scale_color_identity() +
-  scale_fill_manual(
-    values = c(above = "#b2493a", near = "white", below = "#2e5c8a"),
-    labels = c(above = "Above normal", near = "Near normal", below = "Below normal"),
-    name = NULL
-  ) +
-  labs(
-    title = "",
-    subtitle = "",
-    x = NULL,
-    y = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(
-    panel.grid = element_blank(),
-    axis.text.x = element_text(face = "bold", angle = 45, hjust = 1)
-  )
-
-ggsave("thailand_forecast_heatmap.png", p_heatmap, width = 10, height = 12, dpi = 300)

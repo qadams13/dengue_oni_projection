@@ -16,6 +16,8 @@ download_historical_nino34 <- function() {
   
   raw <- readr::read_lines(url)
   
+  #take avergae of dynamical models
+  
   # NOAA standard PSL format:
   # first row: start_year end_year
   # rows: year Jan Feb ... Dec
@@ -154,7 +156,7 @@ add_forecast_nino34_leads <- function(disease_df, fcst_df, leads = c(1, 3, 6, 9)
 # Combine into disease forecasting dataset
 # ------------------------------------------------------------
 
-disease_model_df <- dengue_monthly |>
+disease_model_df <- dengue |>
   add_observed_nino34_lags(
     hist_nino34 = hist_nino34,
     lags = 0:12

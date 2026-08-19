@@ -1257,9 +1257,7 @@ country_peak_lag %>%
 # SUBNATIONAL ADMIN1 OUTLOOK MAPS
 # =============================================================================
 
-# -----------------------------------------------------------------------------
 # REFIT FINAL SUBNATIONAL MODELS USING ALL HISTORICAL DATA
-# -----------------------------------------------------------------------------
 
 final_subnational_models <- subnational_model_data %>%
   filter(S_res == "Admin1") %>%
@@ -1657,6 +1655,11 @@ proj_no2024 <- map_dfr(projection_dates, function(d) {
     mutate(date = d, model = "Exclude 2024")
 })
 
+
+
+#-------------------------------------------------
+#DIAGNOSTIC TESTING-------------------------------
+#-------------------------------------------------
 brazil_projection_sensitivity <- bind_rows(proj_full, proj_no2024)
 
 ggplot(brazil_projection_sensitivity, aes(date, projected_cases, linetype = model)) +
