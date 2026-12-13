@@ -724,5 +724,92 @@ country_projection_uncertainty <- country_projection_members %>%
   ungroup()
 
 
+# =============================================================================
+# SUBNATIONAL FUTURE PROJECTIONS ACROSS FULL DYNAMICAL ENSO PLUME
+# =============================================================================
+
+subnational_projection_members <- crossing(
+  final_subnational_models %>%
+    select(adm_0_name, location_id, location_name, S_res),
+  date=projection_dates,
+  enso_model=oni_models
+) %>%
+  left_join(
+    final_subnational_models %>%
+      select(adm_0_name, location_id, location_name, S_res, model),
+    by=c("adm_0_name","location_id","location_name","S_res")
+  ) %>%
+  mutate(
+    projection=pmap(
+      list(adm_0_name, location_id, model, date, enso_model),
+      ~get_projection(
+        fit=..3,
+        target_month=..4,
+        enso_basis_data=oni_projection_basis %>% filter(model==..5),
+        baseline_data=subnational_recent_baseline %>%
+          filter(adm_0_name==..1, location_id==..2)
+      )
+    )
+  ) %>%
+  unnest(projection)
+
+# =============================================================================
+# INTEGRATE SUBNATIONAL PROJECTIONS ACROSS ENSO MODELS
+# =============================================================================
+
+subnational_projection <- subnational_projection_members %>%
+  filter(!is.na(pred_mean)) %>%
+  group_by(adm_0_name, location_id, location_name, S_res, date) %>%
+  summarise(
+    n_enso_models=n(),
+    baseline_cases=first(baseline_cases),
+    
+    prob_below_normal=mean(prob_below_normal, na.rm=TRUE),
+    prob_near_normal=mean(prob_near_normal, na.rm=TRUE),
+    prob_above_normal=mean(prob_above_normal, na.rm=TRUE),
+    
+    prob_enso_decrease=mean(prob_enso_decrease, na.rm=TRUE),
+    prob_enso_neutral=mean(prob_enso_neutral, na.rm=TRUE),
+    prob_enso_increase=mean(prob_enso_increase, na.rm=TRUE),
+    
+    predicted_multiplier=median(predicted_multiplier, na.rm=TRUE),
+    predicted_multiplier_p05=quantile(predicted_multiplier,.05,na.rm=TRUE),
+    predicted_multiplier_p95=quantile(predicted_multiplier,.95,na.rm=TRUE),
+    
+    enso_multiplier=median(enso_multiplier, na.rm=TRUE),
+    enso_multiplier_p05=quantile(enso_multiplier,.05,na.rm=TRUE),
+    enso_multiplier_p95=quantile(enso_multiplier,.95,na.rm=TRUE),
+    
+    projected_cases=median(projected_cases, na.rm=TRUE),
+    projected_cases_p05=quantile(projected_cases,.05,na.rm=TRUE),
+    projected_cases_p95=quantile(projected_cases,.95,na.rm=TRUE),
+    .groups="drop"
+  ) %>%
+  mutate(
+    seasonal_category=case_when(
+      prob_below_normal>=prob_near_normal & prob_below_normal>=prob_above_normal ~ "Below normal",
+      prob_near_normal>=prob_below_normal & prob_near_normal>=prob_above_normal ~ "Near normal",
+      TRUE ~ "Above normal"
+    ),
+    seasonal_confidence=pmax(prob_below_normal, prob_near_normal, prob_above_normal),
+    
+    enso_category=case_when(
+      prob_enso_decrease>=prob_enso_neutral & prob_enso_decrease>=prob_enso_increase ~ "ENSO decrease",
+      prob_enso_neutral>=prob_enso_decrease & prob_enso_neutral>=prob_enso_increase ~ "Near-neutral ENSO effect",
+      TRUE ~ "ENSO increase"
+    ),
+    enso_confidence=pmax(prob_enso_decrease, prob_enso_neutral, prob_enso_increase),
+    
+    month_label=factor(format(date,"%b %Y"), levels=format(projection_dates,"%b %Y"))
+  )
+
+
+subnational_projection_plot <- subnational_projection %>%
+  left_join(
+    subnational_results %>%
+      select(adm_0_name, location_id, crps_skill),
+    by=c("adm_0_name","location_id")
+  ) %>%
+  filter(is.finite(crps_skill), crps_skill>0)
 
 
