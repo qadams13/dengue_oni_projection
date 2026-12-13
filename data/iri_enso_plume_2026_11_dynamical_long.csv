@@ -1,0 +1,127 @@
+model,model_class,season,nino34_anomaly_C
+AUS-ACCESS,Dynamical,OND,4.088
+AUS-ACCESS,Dynamical,NDJ,3.962
+AUS-ACCESS,Dynamical,DJF,3.487
+AUS-ACCESS,Dynamical,JFM,2.907
+AUS-ACCESS,Dynamical,FMA,1.704
+AUS-ACCESS,Dynamical,MAM,0.976
+AUS-ACCESS,Dynamical,AMJ,0.786
+AUS-ACCESS,Dynamical,MJJ,0.406
+AUS-ACCESS,Dynamical,JJA,-0.248
+BCC DIAP,Dynamical,OND,4.067
+BCC DIAP,Dynamical,NDJ,3.677
+BCC DIAP,Dynamical,DJF,3.118
+BCC DIAP,Dynamical,JFM,2.2
+BCC DIAP,Dynamical,FMA,2.073
+BCC DIAP,Dynamical,MAM,1.788
+BCC DIAP,Dynamical,AMJ,1.429
+BCC DIAP,Dynamical,MJJ,0.965
+BCC DIAP,Dynamical,JJA,0.617
+CMC CANSIP,Dynamical,OND,3.941
+CMC CANSIP,Dynamical,NDJ,3.899
+CMC CANSIP,Dynamical,DJF,3.666
+CMC CANSIP,Dynamical,JFM,3.17
+CMC CANSIP,Dynamical,FMA,2.326
+CMC CANSIP,Dynamical,MAM,1.883
+CMC CANSIP,Dynamical,AMJ,1.598
+CMC CANSIP,Dynamical,MJJ,1.398
+CMC CANSIP,Dynamical,JJA,1.292
+CMCC SPS4,Dynamical,OND,3.814
+CMCC SPS4,Dynamical,NDJ,3.793
+CMCC SPS4,Dynamical,DJF,3.36
+CMCC SPS4,Dynamical,JFM,2.822
+CMCC SPS4,Dynamical,FMA,1.714
+CMCC SPS4,Dynamical,MAM,1.662
+CMCC SPS4,Dynamical,AMJ,0.933
+CMCC SPS4,Dynamical,MJJ,0.416
+CMCC SPS4,Dynamical,JJA,0.163
+COLA CCSM4,Dynamical,OND,3.434
+COLA CCSM4,Dynamical,NDJ,2.949
+COLA CCSM4,Dynamical,DJF,2.685
+COLA CCSM4,Dynamical,JFM,2.516
+COLA CCSM4,Dynamical,FMA,1.915
+COLA CCSM4,Dynamical,MAM,1.45
+COLA CCSM4,Dynamical,AMJ,1.503
+COLA CCSM4,Dynamical,MJJ,1.688
+COLA CCSM4,Dynamical,JJA,2.157
+CS-IRI-MM,Dynamical,OND,4.162
+CS-IRI-MM,Dynamical,NDJ,3.877
+CS-IRI-MM,Dynamical,DJF,3.213
+CS-IRI-MM,Dynamical,JFM,2.675
+CS-IRI-MM,Dynamical,FMA,2.2
+CS-IRI-MM,Dynamical,MAM,1.746
+CS-IRI-MM,Dynamical,AMJ,1.292
+CS-IRI-MM,Dynamical,MJJ,0.796
+CS-IRI-MM,Dynamical,JJA,0.343
+IOCAS ICM,Dynamical,OND,3.139
+IOCAS ICM,Dynamical,NDJ,3.044
+IOCAS ICM,Dynamical,DJF,2.622
+IOCAS ICM,Dynamical,JFM,2.168
+IOCAS ICM,Dynamical,FMA,1.619
+IOCAS ICM,Dynamical,MAM,0.501
+IOCAS ICM,Dynamical,AMJ,0.406
+IOCAS ICM,Dynamical,MJJ,0.026
+IOCAS ICM,Dynamical,JJA,-1.61
+JMA,Dynamical,OND,3.877
+JMA,Dynamical,NDJ,3.624
+JMA,Dynamical,DJF,3.002
+JMA,Dynamical,JFM,2.031
+JMA,Dynamical,FMA,2.02
+JMA,Dynamical,MAM,1.081
+JMA,Dynamical,AMJ,0.838
+JMA,Dynamical,MJJ,0.543
+JMA,Dynamical,JJA,0.226
+KMA,Dynamical,OND,3.381
+KMA,Dynamical,NDJ,3.561
+KMA,Dynamical,DJF,3.102
+KMA,Dynamical,JFM,2.516
+KMA,Dynamical,FMA,1.662
+KMA,Dynamical,MAM,1.593
+KMA,Dynamical,AMJ,0.854
+KMA,Dynamical,MJJ,0.279
+KMA,Dynamical,JJA,-0.106
+LDEO,Dynamical,OND,2.886
+LDEO,Dynamical,NDJ,2.537
+LDEO,Dynamical,DJF,2.105
+LDEO,Dynamical,JFM,1.936
+LDEO,Dynamical,FMA,1.345
+LDEO,Dynamical,MAM,0.511
+LDEO,Dynamical,AMJ,-0.058
+LDEO,Dynamical,MJJ,-0.481
+LDEO,Dynamical,JJA,-0.56
+MetFRANCE,Dynamical,OND,3.392
+MetFRANCE,Dynamical,NDJ,3.297
+MetFRANCE,Dynamical,DJF,3.054
+MetFRANCE,Dynamical,JFM,2.237
+MetFRANCE,Dynamical,FMA,1.725
+MetFRANCE,Dynamical,MAM,1.662
+MetFRANCE,Dynamical,AMJ,1.197
+MetFRANCE,Dynamical,MJJ,0.701
+MetFRANCE,Dynamical,JJA,0.258
+NASA GMAOv3,Dynamical,OND,3.983
+NASA GMAOv3,Dynamical,NDJ,3.962
+NASA GMAOv3,Dynamical,DJF,3.571
+NASA GMAOv3,Dynamical,JFM,2.938
+NASA GMAOv3,Dynamical,FMA,1.862
+NASA GMAOv3,Dynamical,MAM,1.598
+NASA GMAOv3,Dynamical,AMJ,1.102
+NASA GMAOv3,Dynamical,MJJ,0.015
+NASA GMAOv3,Dynamical,JJA,-0.291
+NCEP CFSv2,Dynamical,OND,3.593
+NCEP CFSv2,Dynamical,NDJ,3.508
+NCEP CFSv2,Dynamical,DJF,2.722
+NCEP CFSv2,Dynamical,JFM,1.809
+NCEP CFSv2,Dynamical,FMA,1.435
+NCEP CFSv2,Dynamical,MAM,0.596
+NCEP CFSv2,Dynamical,AMJ,-0.37
+NCEP CFSv2,Dynamical,MJJ,-0.966
+NCEP CFSv2,Dynamical,JJA,-1.367
+SINTEX-F,Dynamical,OND,3.308
+SINTEX-F,Dynamical,NDJ,3.192
+SINTEX-F,Dynamical,DJF,2.801
+SINTEX-F,Dynamical,JFM,2.147
+SINTEX-F,Dynamical,FMA,1.609
+SINTEX-F,Dynamical,MAM,1.039
+SINTEX-F,Dynamical,AMJ,0.469
+SINTEX-F,Dynamical,MJJ,0.116
+SINTEX-F,Dynamical,JJA,-0.175
