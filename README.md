@@ -37,4 +37,4 @@ All analysis is conducted in R. Key packages: `tidyverse`, `dlnm`, `lubridate`, 
 
 ## Citation
 
-Adams Q et al. (in review). Global Predictability of Dengue from the El Niño–Southern Oscillation: Historical Validation and Prospective 2026–27 Outlook.
+Adams QH et al. (in review). Global Predictability of Dengue from the El Niño–Southern Oscillation: Historical Validation and Prospective 2026–27 Outlook.
